@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Talk · Web Summer Camp 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ─────────────────────────────────────────────────────────────────
+         Web Summer Camp 2026 — talk detail widget.
+
+         A single-column hero for one session. Same WSC brand palette as
+         the other widgets; taller display type, generous whitespace, a
+         pull-quoted abstract.
+         ───────────────────────────────────────────────────────────────── */
+
+      :root {
+        color-scheme: light dark;
+
+        --wsc-blue: #2970ef;
+        --wsc-blue-strong: #1e5cd8;
+        --wsc-blue-soft: light-dark(rgba(41, 112, 239, 0.1), rgba(74, 126, 219, 0.18));
+        --wsc-blue-line: light-dark(rgba(41, 112, 239, 0.32), rgba(74, 126, 219, 0.5));
+        --wsc-coral: #f97b62;
+        --wsc-coral-fg: light-dark(#c04a34, #ffb19d);
+        --wsc-coral-soft: light-dark(rgba(249, 123, 98, 0.13), rgba(249, 123, 98, 0.19));
+        --wsc-coral-line: light-dark(rgba(249, 123, 98, 0.5), rgba(249, 123, 98, 0.6));
+
+        --bg: light-dark(#fbfaf7, #0c0d10);
+        --surface: light-dark(#ffffff, #17181c);
+        --fg: light-dark(#141517, #f2f2f4);
+        --muted: light-dark(rgba(45, 55, 72, 0.6), rgba(200, 205, 215, 0.6));
+        --muted-strong: light-dark(#4a5468, #b6bcc9);
+        --hairline: light-dark(rgba(20, 30, 50, 0.08), rgba(255, 255, 255, 0.08));
+        --hairline-strong: light-dark(rgba(20, 30, 50, 0.14), rgba(255, 255, 255, 0.16));
+        --hover: light-dark(rgba(20, 30, 50, 0.03), rgba(255, 255, 255, 0.035));
+
+        --pad-x: 26px;
+        --pad-y: 26px;
+        --dur: 220ms;
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+
+        --font-sans:
+          "Inter", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      [data-theme="light"] { color-scheme: light; }
+      [data-theme="dark"] { color-scheme: dark; }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.5;
+        font-feature-settings: "ss01", "cv11" 1;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      .container {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: var(--pad-y) var(--pad-x) 34px;
+      }
+
+      /* ─── eyebrow ─── */
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--wsc-blue);
+        margin-bottom: 18px;
+      }
+      .eyebrow .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--wsc-blue);
+        box-shadow: 0 0 0 3px var(--wsc-blue-soft);
+      }
+      .eyebrow .sep { color: var(--muted); font-weight: 500; letter-spacing: 0.1em; }
+
+      /* ─── title ─── */
+      .title {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.06;
+        margin: 0 0 20px;
+      }
+
+      /* ─── featured badge ─── */
+      .featured {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 14px;
+        padding: 4px 10px 4px 8px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--wsc-coral-fg);
+        background: var(--wsc-coral-soft);
+        border: 1px solid var(--wsc-coral-line);
+        border-radius: 999px;
+      }
+      .featured .pulse {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--wsc-coral);
+        animation: pulse 2s var(--ease) infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50%      { opacity: 0.4; transform: scale(0.85); }
+      }
+
+      /* ─── speaker(s) ─── */
+      .speakers {
+        margin-bottom: 22px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      .speaker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+        text-transform: uppercase;
+        flex-shrink: 0;
+        box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      .speaker-lines {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .speaker-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--fg);
+        letter-spacing: -0.005em;
+      }
+      .speaker-role {
+        font-size: 12px;
+        color: var(--muted-strong);
+      }
+      .speaker-role .org { color: var(--fg); font-weight: 500; }
+
+      /* ─── time card ─── */
+      .time {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 0;
+        margin: 4px 0 24px;
+        padding: 14px 16px;
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      @media (max-width: 480px) {
+        .time { grid-template-columns: 1fr 1fr; }
+        .time .cell:nth-child(3) { grid-column: span 2; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+      }
+      .time .cell + .cell { border-left: 1px solid var(--hairline); padding-left: 14px; }
+      .time .label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted-strong);
+        margin-bottom: 4px;
+      }
+      .time .value {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--fg);
+        letter-spacing: -0.005em;
+        font-feature-settings: "tnum" 1, "lnum" 1;
+      }
+      .time .value .sub {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted-strong);
+        margin-top: 1px;
+        letter-spacing: 0;
+      }
+
+      /* ─── abstract ─── */
+      .abstract {
+        font-size: 17px;
+        line-height: 1.55;
+        color: var(--fg);
+        letter-spacing: -0.005em;
+        margin: 0 0 26px;
+        padding-left: 16px;
+        border-left: 3px solid var(--wsc-blue);
+      }
+      .abstract::before {
+        content: "\201C";
+        color: var(--wsc-blue);
+        font-weight: 700;
+        margin-right: 2px;
+      }
+      .abstract::after { content: "\201D"; color: var(--wsc-blue); font-weight: 700; }
+
+      /* ─── CTA row ─── */
+      .cta-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .cta {
+        appearance: none;
+        border: 0;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        letter-spacing: 0.005em;
+        padding: 10px 18px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background var(--dur) var(--ease), transform var(--dur) var(--ease),
+          box-shadow var(--dur) var(--ease);
+      }
+      .cta-primary {
+        background: var(--wsc-blue);
+        color: #fff;
+      }
+      .cta-primary:hover {
+        background: var(--wsc-blue-strong);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px -12px rgba(41, 112, 239, 0.55);
+      }
+      .cta-primary:active { transform: translateY(0); }
+      .cta-secondary {
+        background: transparent;
+        color: var(--fg);
+        border: 1px solid var(--hairline-strong);
+      }
+      .cta-secondary:hover { background: var(--hover); }
+      .cta .arrow { transition: transform var(--dur) var(--ease); }
+      .cta:hover .arrow { transform: translateX(3px); }
+      .cta:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .cta-primary:disabled { background: var(--wsc-blue); }
+      .cta-primary:disabled:hover { transform: none; box-shadow: none; }
+      .cta-secondary:disabled:hover { background: transparent; }
+
+      .ticket-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        font-size: 12.5px;
+        background: var(--wsc-coral-soft);
+        border: 1px solid var(--wsc-coral-line);
+        color: var(--wsc-coral-fg);
+        border-radius: 999px;
+        font-weight: 500;
+      }
+      .ticket-note .check {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: var(--wsc-coral);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .ticket-note .mono {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 11px;
+        opacity: 0.85;
+      }
+
+      /* ─── footer ─── */
+      footer {
+        margin-top: 30px;
+        padding-top: 16px;
+        border-top: 1px solid var(--hairline);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11.5px;
+        color: var(--muted);
+        letter-spacing: 0.01em;
+      }
+      footer .brand {
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--wsc-blue);
+      }
+      footer a {
+        color: inherit;
+        text-decoration: none;
+        border-bottom: 1px dotted var(--hairline-strong);
+      }
+
+      /* ─── empty / not-found ─── */
+      .empty {
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--muted-strong);
+      }
+      .empty h2 { margin: 0 0 6px; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="module">
+      /* ─────────────────────────────────────────────────────────────────
+         Talk detail widget runtime.
+
+         Reads `window.openai.toolOutput = { talk, track, ticket }` and
+         renders a single session. The "Buy your ticket" CTA calls
+         `render_buy` via the host, which swaps the widget in place.
+         ───────────────────────────────────────────────────────────────── */
+
+      const root = document.getElementById("root");
+
+      const state = {
+        talk: null,
+        track: null,
+        ticket: null,
+        error: null,
+        navigating: null, // 'buy' | 'schedule' | null
+      };
+
+      // Same warm palette used by the schedule widget's letter avatars.
+      const palette = ["#C4A484", "#8FA4A0", "#B4959E", "#A6A488", "#9095AE", "#B78C6E"];
+      function colorFor(input) {
+        let h = 0;
+        for (let i = 0; i < input.length; i++) h = (h * 31 + input.charCodeAt(i)) >>> 0;
+        return palette[h % palette.length];
+      }
+      function initials(name) {
+        return name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((s) => s[0])
+          .join("");
+      }
+      function duration(startTime, endTime) {
+        const [sh, sm] = startTime.split(":").map(Number);
+        const [eh, em] = endTime.split(":").map(Number);
+        const mins = eh * 60 + em - (sh * 60 + sm);
+        if (mins <= 0) return "";
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m === 0 ? `${h}h workshop` : `${h}h ${m}m workshop`;
+      }
+
+      function applyTheme() {
+        const t = window.openai?.theme;
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      }
+      function readToolOutput() {
+        const out = window.openai?.toolOutput;
+        if (!out || typeof out !== "object") return;
+        state.talk = out.talk ?? null;
+        state.track = out.track ?? state.track;
+        state.ticket = out.ticket ?? null;
+        // If the host actually swapped state, whatever nav was in flight is done.
+        state.navigating = null;
+        state.error = null;
+      }
+
+      function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v == null || v === false) continue;
+          if (k === "class") node.className = v;
+          else if (k === "html") node.innerHTML = v;
+          else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+          else if (v === true) node.setAttribute(k, "");
+          else node.setAttribute(k, String(v));
+        }
+        for (const c of children.flat()) {
+          if (c == null || c === false) continue;
+          node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+        }
+        return node;
+      }
+
+      // Widget-to-widget navigation.
+      //
+      // In the Apps SDK, `sendFollowUpMessage` is the reliable way to hand
+      // off to another widget — it drops a user turn into the chat that
+      // the model answers by calling the right render tool. `callTool`
+      // works for mutations but is not consistently a widget-navigation
+      // path across host builds.
+      //
+      // We try, in order:
+      //   1. sendFollowUpMessage — canonical navigation.
+      //   2. callTool            — some host builds honor it.
+      //   3. postMessage tools/call — raw JSON-RPC last resort.
+      // A click always paints an "Opening…" state so the user sees the
+      // button responded, even if the host takes a beat to swap the frame.
+      function postMessageCall(name, args) {
+        return new Promise((resolve, reject) => {
+          const id = `talk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          const timer = setTimeout(() => {
+            window.removeEventListener("message", handler);
+            reject(new Error("Request timed out."));
+          }, 15000);
+          function handler(event) {
+            const data = event.data;
+            if (!data || data.id !== id) return;
+            clearTimeout(timer);
+            window.removeEventListener("message", handler);
+            if (data.error) reject(new Error(data.error.message || "Failed."));
+            else resolve(data.result);
+          }
+          window.addEventListener("message", handler);
+          window.parent.postMessage(
+            { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } },
+            "*",
+          );
+        });
+      }
+
+      async function navigate(kind, toolName, prompt) {
+        if (state.navigating) return;
+        state.navigating = kind;
+        state.error = null;
+        render();
+
+        // 1. sendFollowUpMessage — inserts a user turn, model responds and
+        //    the response attaches the target widget. This is the only
+        //    path that produces a visible ChatGPT reply.
+        if (typeof window.openai?.sendFollowUpMessage === "function") {
+          try {
+            await window.openai.sendFollowUpMessage({ prompt });
+            console.log("[wsc-talk] sendFollowUpMessage sent:", prompt);
+            return; // wait for the host to swap us out
+          } catch (e) {
+            console.error("[wsc-talk] sendFollowUpMessage failed:", e);
+          }
+        }
+
+        // 2. Raw bridge — ui/message.
+        try {
+          const id = `talk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          window.parent.postMessage(
+            { jsonrpc: "2.0", id, method: "ui/message", params: { prompt } },
+            "*",
+          );
+          console.log("[wsc-talk] ui/message posted:", prompt);
+          return;
+        } catch (e) {
+          console.error("[wsc-talk] ui/message failed:", e);
+        }
+
+        // 3. Last-ditch: silent callTool (won't produce a new chat turn
+        //    but at least might swap the widget on some hosts).
+        if (typeof window.openai?.callTool === "function") {
+          try {
+            await window.openai.callTool(toolName, {});
+            return;
+          } catch (e) {
+            console.error("[wsc-talk] callTool fallback failed:", e);
+          }
+        }
+
+        // Everything failed — surface it.
+        state.navigating = null;
+        state.error =
+          kind === "buy"
+            ? "Ask ChatGPT to open the buy screen."
+            : "Ask ChatGPT to show the schedule.";
+        render();
+      }
+
+      function openBuy() {
+        return navigate("buy", "render_buy", "I want to buy a Web Summer Camp ticket.");
+      }
+      function openSchedule() {
+        return navigate("schedule", "render_schedule", "Show me the full schedule.");
+      }
+
+      // ── views ────────────────────────────────────────────────────────
+
+      function renderSpeaker(s) {
+        return el(
+          "div",
+          { class: "speaker" },
+          el(
+            "div",
+            { class: "avatar", style: `background:${colorFor(s.name)}`, "aria-hidden": "true" },
+            initials(s.name),
+          ),
+          el(
+            "div",
+            { class: "speaker-lines" },
+            el("div", { class: "speaker-name" }, s.name),
+            el(
+              "div",
+              { class: "speaker-role" },
+              s.role || "",
+              s.role && s.org ? " · " : "",
+              s.org ? el("span", { class: "org" }, s.org) : null,
+            ),
+          ),
+        );
+      }
+
+      function renderTicketNote() {
+        const t = state.ticket;
+        if (!t) return null;
+        return el(
+          "div",
+          { class: "cta-row", style: "margin-top:10px" },
+          el(
+            "div",
+            { class: "ticket-note" },
+            el("span", { class: "check" }, "✓"),
+            "You're going · ",
+            el("span", { class: "mono" }, t.id),
+          ),
+        );
+      }
+
+      function renderBody() {
+        const t = state.talk;
+        if (!t) return renderEmpty();
+        const dur = duration(t.startTime, t.endTime);
+
+        return el(
+          "div",
+          {},
+          el(
+            "div",
+            { class: "eyebrow" },
+            el("span", { class: "dot" }),
+            state.track?.conference ?? "Web Summer Camp 2026",
+            el("span", { class: "sep" }, " · "),
+            state.track?.label ?? "JavaScript",
+            " track",
+          ),
+          t.featured
+            ? el(
+                "div",
+                { class: "featured" },
+                el("span", { class: "pulse" }),
+                t.featuredLabel || "you are here",
+              )
+            : null,
+          el("h1", { class: "title" }, t.title),
+          el("div", { class: "speakers" }, ...t.speakers.map(renderSpeaker)),
+          el(
+            "div",
+            { class: "time" },
+            el(
+              "div",
+              { class: "cell" },
+              el("div", { class: "label" }, "When"),
+              el(
+                "div",
+                { class: "value" },
+                t.dayLabel.split("·")[0]?.trim() ?? t.day,
+                el("span", { class: "sub" }, t.dayLabel.split("·")[1]?.trim() ?? t.date),
+              ),
+            ),
+            el(
+              "div",
+              { class: "cell" },
+              el("div", { class: "label" }, "Time"),
+              el(
+                "div",
+                { class: "value" },
+                `${t.startTime} – ${t.endTime}`,
+                dur ? el("span", { class: "sub" }, dur) : null,
+              ),
+            ),
+            el(
+              "div",
+              { class: "cell" },
+              el("div", { class: "label" }, "Format"),
+              el(
+                "div",
+                { class: "value" },
+                t.format === "workshop" ? "Workshop" : "Talk",
+                el("span", { class: "sub" }, `${t.slots.length} block${t.slots.length === 1 ? "" : "s"}`),
+              ),
+            ),
+          ),
+          t.abstract ? el("p", { class: "abstract" }, t.abstract) : null,
+          el(
+            "div",
+            { class: "cta-row" },
+            state.ticket
+              ? el(
+                  "div",
+                  { class: "ticket-note" },
+                  el("span", { class: "check" }, "✓"),
+                  "You're going · ",
+                  el("span", { class: "mono" }, state.ticket.id),
+                )
+              : el(
+                  "button",
+                  {
+                    class: "cta cta-primary",
+                    type: "button",
+                    onclick: openBuy,
+                    disabled: state.navigating != null,
+                  },
+                  state.navigating === "buy" ? "Opening…" : "Get your ticket",
+                  state.navigating === "buy" ? null : el("span", { class: "arrow" }, "→"),
+                ),
+            el(
+              "button",
+              {
+                class: "cta cta-secondary",
+                type: "button",
+                onclick: openSchedule,
+                disabled: state.navigating != null,
+              },
+              state.navigating === "schedule" ? "Opening…" : "See full schedule",
+            ),
+          ),
+          state.error
+            ? el(
+                "div",
+                {
+                  style:
+                    "margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--wsc-coral-soft);border:1px solid var(--wsc-coral-line);color:var(--wsc-coral-fg);font-size:12.5px",
+                },
+                state.error,
+              )
+            : null,
+        );
+      }
+
+      function renderEmpty() {
+        return el(
+          "div",
+          { class: "empty" },
+          el("h2", {}, "No talk selected"),
+          el("p", {}, "Ask ChatGPT for a specific session or speaker."),
+        );
+      }
+
+      function renderFooter() {
+        return el(
+          "footer",
+          {},
+          el("span", { class: "brand" }, "WSC · JavaScript"),
+          state.track
+            ? el(
+                "a",
+                { href: state.track.conferenceUrl, target: "_blank", rel: "noreferrer noopener" },
+                "Full program",
+              )
+            : null,
+        );
+      }
+
+      function render() {
+        const container = el("div", { class: "container" });
+        container.append(renderBody());
+        container.append(renderFooter());
+        root.replaceChildren(container);
+      }
+
+      applyTheme();
+      readToolOutput();
+      render();
+
+      window.addEventListener(
+        "openai:set_globals",
+        () => {
+          applyTheme();
+          readToolOutput();
+          render();
+        },
+        { passive: true },
+      );
+    </script>
+  </body>
+</html>

@@ -24,9 +24,10 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { store, TIER_PRICING } from "../store.ts";
-import { scheduleSchema } from "../schemas.ts";
-import { buildSchedule, ANON_SUBJECT } from "../context.ts";
-import { WIDGET_URI } from "../widget.ts";
+import { buySchema } from "../schemas.ts";
+import { buildSchedule, getCurrentSubject } from "../context.ts";
+import { BUY_WIDGET_URI } from "../widget.ts";
+import { isOAuthMode } from "../auth/index.ts";
 
 export function registerBuyTicket(server: McpServer) {
   registerAppTool(
@@ -45,13 +46,31 @@ export function registerBuyTicket(server: McpServer) {
           .optional()
           .describe("Optional name to print on the ticket."),
       },
-      outputSchema: scheduleSchema.shape,
+      outputSchema: buySchema.shape,
       _meta: {
-        // Attach the widget so a chat-initiated buy still opens the UI.
-        ui: { resourceUri: WIDGET_URI },
-        "openai/outputTemplate": WIDGET_URI,
+        // Attach the buy widget so a chat-initiated buy opens the same UI
+        // the widget-initiated buy uses. When the widget calls this via
+        // callTool, the returned structuredContent flips its own view to
+        // the confirmation state.
+        ui: { resourceUri: BUY_WIDGET_URI },
+        "openai/outputTemplate": BUY_WIDGET_URI,
         "openai/toolInvocation/invoking": "Placing your order…",
         "openai/toolInvocation/invoked": "Ticket confirmed.",
+        // When oauth is on, advertise the security scheme so the descriptor
+        // reflects the fact that this tool needs a token. The HTTP layer
+        // does the actual enforcement — this is discoverability, not a gate.
+        ...(isOAuthMode()
+          ? {
+              securitySchemes: [
+                { type: "noauth" },
+                { type: "oauth2", scopes: ["tickets.write"] },
+              ],
+              "openai/securitySchemes": [
+                { type: "noauth" },
+                { type: "oauth2", scopes: ["tickets.write"] },
+              ],
+            }
+          : {}),
       },
       annotations: {
         // A purchase: not read-only, but also not destructive.
@@ -61,14 +80,16 @@ export function registerBuyTicket(server: McpServer) {
       },
     },
     async ({ tier, attendeeName }) => {
-      // Checkpoint/06 replaces ANON_SUBJECT with the JWT `sub` claim.
-      const subject = ANON_SUBJECT;
+      // In noauth mode this is a fixed "anon"; in oauth mode the HTTP layer
+      // stamps the JWT `sub` claim via context.setCurrentSubject() before
+      // dispatching the tool call.
+      const subject = getCurrentSubject();
       const ticket = store.buyTicket(subject, { tier, attendeeName });
-      const schedule = buildSchedule(subject);
+      const base = buildSchedule(subject);
       const priceLabel = `€${TIER_PRICING[tier].price}`;
 
       return {
-        structuredContent: schedule,
+        structuredContent: { track: base.track, ticket },
         content: [
           {
             type: "text" as const,

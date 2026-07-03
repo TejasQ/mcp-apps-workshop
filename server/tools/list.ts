@@ -24,9 +24,9 @@ export function registerListTalks(server: McpServer) {
     server,
     "list_talks",
     {
-      title: "List conference talks",
+      title: "List conference talks (raw data)",
       description:
-        "Returns the Web Summer Camp 2026 JavaScript track schedule. Use this when the user asks about specific talks, speakers, or timings — the model can filter the returned data.",
+        "Rarely needed. Returns the schedule as raw JSON with NO widget. Only use when the user explicitly asks for raw data, CSV, or a plain-text summary. In every other case — including 'show me the schedule', 'when is X', 'who is speaking' — call render_schedule instead so the user sees the interactive widget.",
       inputSchema: {
         day: z
           .enum(["thu", "fri", "sat"])

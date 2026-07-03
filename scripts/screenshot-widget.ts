@@ -1,13 +1,11 @@
 /**
- * Render the widget with mocked host data using headless Chrome and save a
- * PNG next to it. Used during development to verify the widget looks right
- * without needing to round-trip through ChatGPT.
+ * Render any of the widgets with mocked host data using headless Chrome
+ * and save a PNG next to it. Handy for iterating on the design without
+ * round-tripping through ChatGPT.
  *
- *   npx tsx scripts/screenshot-widget.ts [light|dark]
+ *   npx tsx scripts/screenshot-widget.ts <name> [light|dark] [--purchased] [--speaker <q>]
  *
- * The script calls the real MCP server locally to get the same
- * structuredContent ChatGPT would receive, then injects it into the widget
- * as `window.openai.toolOutput`.
+ * `name` is one of: schedule | talk | buy
  */
 
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -16,15 +14,30 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const theme = (process.argv[2] ?? "light") as "light" | "dark";
-const withTicket = process.argv.includes("--with-ticket");
-const suffix = withTicket ? "-purchased" : "";
-const outFile = join(process.cwd(), `widget-preview-${theme}${suffix}.png`);
+const rawArgs = process.argv.slice(2);
+const positional = rawArgs.filter((a) => !a.startsWith("--"));
+const which = (positional.find((a) => ["schedule", "talk", "buy"].includes(a)) ?? "schedule") as
+  | "schedule"
+  | "talk"
+  | "buy";
+const theme = (positional.find((a) => a === "light" || a === "dark") ?? "light") as "light" | "dark";
+const purchased = rawArgs.includes("--purchased");
+const speakerIdx = rawArgs.indexOf("--speaker");
+const speaker = speakerIdx >= 0 ? rawArgs[speakerIdx + 1] : undefined;
 
-const widgetHtml = readFileSync("web/public/schedule-widget.html", "utf8");
+const outFile = join(
+  process.cwd(),
+  `widget-preview-${which}-${theme}${purchased ? "-purchased" : ""}.png`,
+);
 
-// Spin up the server on a scratch port and call render_schedule so the
-// preview always reflects the real tool response shape.
+const widgetFile = {
+  schedule: "schedule-widget.html",
+  talk: "talk-widget.html",
+  buy: "buy-widget.html",
+}[which];
+
+const widgetHtml = readFileSync(`web/public/${widgetFile}`, "utf8");
+
 const PORT = 8791;
 const server = spawn("npx", ["tsx", "server/index.ts"], {
   env: { ...process.env, PORT: String(PORT), AUTH_MODE: "noauth" },
@@ -34,7 +47,7 @@ let bootLog = "";
 server.stdout.on("data", (b) => (bootLog += b.toString()));
 server.stderr.on("data", (b) => (bootLog += b.toString()));
 
-async function callTool(name: string, args: Record<string, unknown>) {
+async function callTool(name: string, argsObj: Record<string, unknown>) {
   const res = await fetch(`http://localhost:${PORT}/mcp`, {
     method: "POST",
     headers: {
@@ -45,7 +58,7 @@ async function callTool(name: string, args: Record<string, unknown>) {
       jsonrpc: "2.0",
       id: Math.floor(Math.random() * 1e6),
       method: "tools/call",
-      params: { name, arguments: args },
+      params: { name, arguments: argsObj },
     }),
   });
   const body = (await res.json()) as any;
@@ -55,11 +68,18 @@ async function callTool(name: string, args: Record<string, unknown>) {
 async function fetchToolOutput() {
   const deadline = Date.now() + 6000;
   while (!/listening/i.test(bootLog) && Date.now() < deadline) await sleep(100);
-  if (withTicket) {
-    // Pretend a purchase has already happened, so we render the confirmation state.
-    return await callTool("buy_ticket", { tier: "earlybird", attendeeName: "Tejas Kumar" });
+
+  if (purchased) {
+    await callTool("buy_ticket", { tier: "earlybird", attendeeName: "Tejas Kumar" });
   }
-  return await callTool("render_schedule", {});
+  switch (which) {
+    case "schedule":
+      return await callTool("render_schedule", {});
+    case "talk":
+      return await callTool("render_talk", { speaker: speaker ?? "Tejas" });
+    case "buy":
+      return await callTool("render_buy", {});
+  }
 }
 
 try {
@@ -82,6 +102,7 @@ try {
   writeFileSync(previewPath, previewed);
 
   const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  const height = which === "schedule" ? 1300 : which === "talk" ? 900 : 800;
   execFileSync(
     chrome,
     [
@@ -89,7 +110,7 @@ try {
       "--disable-gpu",
       "--hide-scrollbars",
       "--force-color-profile=srgb",
-      "--window-size=780,1400",
+      `--window-size=780,${height}`,
       "--default-background-color=00000000",
       `--screenshot=${outFile}`,
       `file://${previewPath}`,

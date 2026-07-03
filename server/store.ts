@@ -211,4 +211,9 @@ export const store = {
     }
     return [...seen.values()];
   },
+
+  /** Wipes all bought tickets — used by POST /debug/reset. */
+  reset() {
+    tickets.clear();
+  },
 };

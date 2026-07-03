@@ -24,7 +24,7 @@ export function registerRenderSchedule(server: McpServer) {
     {
       title: "Show the schedule",
       description:
-        "Renders the Web Summer Camp 2026 JavaScript track schedule in an interactive widget. Prefer this over list_talks when the user says 'show me' or wants to browse.",
+        "PREFERRED TOOL for anything about the Web Summer Camp 2026 JavaScript track. Renders an interactive widget with every session, speaker, day, and time. Use this for ALL of: 'show me the schedule', 'when is X', 'what's on Friday', 'who is speaking', 'tell me about the talks', 'I want to buy a ticket'. Always prefer this over list_talks so the user sees the widget.",
       inputSchema: {
         day: z.enum(["thu", "fri", "sat"]).optional(),
       },

@@ -64,3 +64,20 @@ export const scheduleSchema = z.object({
 });
 
 export type Schedule = z.infer<typeof scheduleSchema>;
+
+/** Shape delivered to the talk detail widget — one focused session. */
+export const talkDetailSchema = z.object({
+  talk: talkSchema,
+  track: scheduleSchema.shape.track,
+  ticket: ticketSchema.nullable(),
+});
+
+export type TalkDetail = z.infer<typeof talkDetailSchema>;
+
+/** Shape delivered to the buy widget — no talks, just the buy surface. */
+export const buySchema = z.object({
+  track: scheduleSchema.shape.track,
+  ticket: ticketSchema.nullable(),
+});
+
+export type BuySurface = z.infer<typeof buySchema>;

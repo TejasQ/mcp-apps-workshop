@@ -17,7 +17,17 @@ export type Subject = string;
 
 export const ANON_SUBJECT: Subject = "anon";
 
-export function buildSchedule(subject: Subject = ANON_SUBJECT): Schedule {
+/**
+ * The current request's subject. Populated by the auth middleware for
+ * gated tool calls, and left at ANON_SUBJECT otherwise. Because we spin
+ * up a fresh McpServer per request, a plain module-level value works
+ * fine — there's no cross-request contamination.
+ */
+let currentSubject: Subject = ANON_SUBJECT;
+export function setCurrentSubject(sub: Subject) { currentSubject = sub; }
+export function getCurrentSubject(): Subject { return currentSubject; }
+
+export function buildSchedule(subject: Subject = getCurrentSubject()): Schedule {
   return {
     talks: store.talks(),
     days: store.days(),

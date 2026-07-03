@@ -4,53 +4,75 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Web Summer Camp 2026 · JavaScript</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <style>
       /* ─────────────────────────────────────────────────────────────────
          Web Summer Camp 2026 — schedule widget.
 
-         Design intent: an editorial single-column schedule. A serif title,
-         tabular times in the left column, careful hierarchy, and hairline
-         dividers instead of card boxes. Warm neutral surface, subtle amber
-         accent, calm motion.
+         Design intent: an editorial single-column schedule, grouped by
+         day. Tabular time column on the left, breathing typography, and
+         hairline dividers instead of card boxes. Warm neutral surface,
+         WSC blue for interactive accents, coral for the featured session.
+
+         The buy flow lives in a separate `buy-widget.html` — this widget
+         only shows the schedule. If the user already has a ticket, we
+         surface a subtle "you're going" chip in the footer; otherwise we
+         show a text prompt inviting them to buy.
 
          Theming: `color-scheme: light dark` gives the iframe a real
          light/dark surface. `light-dark()` picks values per mode. If the
-         host tells us the theme via `window.openai.theme` we also stamp it
-         onto <html> as a belt-and-suspenders override.
+         host tells us the theme via `window.openai.theme` we also stamp
+         it onto <html> as a belt-and-suspenders override.
          ───────────────────────────────────────────────────────────────── */
 
       :root {
         color-scheme: light dark;
 
-        --bg: light-dark(#faf8f4, #0b0b0d);
-        --surface: light-dark(#ffffff, #17171a);
-        --fg: light-dark(#1a1a1a, #f1f1f1);
-        --muted: light-dark(rgba(80, 72, 60, 0.62), rgba(200, 195, 185, 0.6));
-        --muted-strong: light-dark(#5f584d, #b8b3a8);
-        --hairline: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.075));
-        --hairline-strong: light-dark(rgba(0, 0, 0, 0.11), rgba(255, 255, 255, 0.13));
-        --hover: light-dark(rgba(0, 0, 0, 0.025), rgba(255, 255, 255, 0.035));
+        /* WSC 2026 brand palette. Blue drives interactive accents;
+           coral is the callout for the featured session. */
+        --wsc-blue: #2970ef;
+        --wsc-blue-strong: #1e5cd8;
+        --wsc-blue-soft: light-dark(rgba(41, 112, 239, 0.09), rgba(74, 126, 219, 0.16));
+        --wsc-blue-line: light-dark(rgba(41, 112, 239, 0.28), rgba(74, 126, 219, 0.45));
+        --wsc-coral: #f97b62;
+        --wsc-coral-fg: light-dark(#c04a34, #ffb19d);
+        --wsc-coral-soft: light-dark(rgba(249, 123, 98, 0.12), rgba(249, 123, 98, 0.18));
+        --wsc-coral-line: light-dark(rgba(249, 123, 98, 0.45), rgba(249, 123, 98, 0.55));
 
-        --accent: light-dark(#b45309, #eab069);
-        --accent-fg: light-dark(#7a3908, #f6d9b0);
-        --accent-soft: light-dark(rgba(180, 83, 9, 0.09), rgba(234, 176, 105, 0.12));
-        --accent-line: light-dark(rgba(180, 83, 9, 0.35), rgba(234, 176, 105, 0.4));
+        --bg: light-dark(#fbfaf7, #0c0d10);
+        --surface: light-dark(#ffffff, #17181c);
+        --fg: light-dark(#141517, #f2f2f4);
+        --muted: light-dark(rgba(45, 55, 72, 0.58), rgba(200, 205, 215, 0.58));
+        --muted-strong: light-dark(#4a5468, #b6bcc9);
+        --hairline: light-dark(rgba(20, 30, 50, 0.08), rgba(255, 255, 255, 0.08));
+        --hairline-strong: light-dark(rgba(20, 30, 50, 0.14), rgba(255, 255, 255, 0.16));
+        --hover: light-dark(rgba(20, 30, 50, 0.03), rgba(255, 255, 255, 0.035));
 
-        --radius: 10px;
-        --radius-lg: 14px;
+        --accent: var(--wsc-coral);
+        --accent-fg: var(--wsc-coral-fg);
+        --accent-soft: var(--wsc-coral-soft);
+        --accent-line: var(--wsc-coral-line);
 
+        --brand: var(--wsc-blue);
+        --brand-strong: var(--wsc-blue-strong);
+        --brand-soft: var(--wsc-blue-soft);
+        --brand-line: var(--wsc-blue-line);
+
+        --radius: 8px;
+        --radius-lg: 16px;
         --pad-x: 22px;
         --pad-y: 22px;
-
         --dur: 200ms;
         --ease: cubic-bezier(0.2, 0, 0, 1);
 
         --font-sans:
-          -apple-system, BlinkMacSystemFont, "Inter var", "Inter", ui-sans-serif, system-ui, "Segoe UI",
+          "Inter", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI",
           Roboto, "Helvetica Neue", Arial, sans-serif;
-        --font-serif:
-          "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, "Source Serif Pro",
-          "Charter", Georgia, serif;
         --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
       }
 
@@ -77,8 +99,7 @@
         padding: var(--pad-y) var(--pad-x) 32px;
       }
 
-      /* ───────────────── header ───────────────── */
-
+      /* ─── header ─── */
       header {
         margin-bottom: 6px;
         padding-bottom: 18px;
@@ -86,54 +107,53 @@
       }
       .eyebrow {
         font-size: 11px;
-        font-weight: 500;
+        font-weight: 600;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: var(--muted);
-        margin-bottom: 8px;
+        color: var(--brand);
+        margin-bottom: 10px;
         display: flex;
         align-items: center;
         gap: 8px;
       }
       .eyebrow .dot {
         display: inline-block;
-        width: 6px;
-        height: 6px;
+        width: 8px;
+        height: 8px;
         border-radius: 999px;
-        background: var(--accent);
-        box-shadow: 0 0 0 3px var(--accent-soft);
+        background: var(--brand);
+        box-shadow: 0 0 0 3px var(--brand-soft);
       }
       .title {
-        font-family: var(--font-serif);
-        font-size: 26px;
-        font-weight: 500;
-        letter-spacing: -0.02em;
+        font-family: var(--font-sans);
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
         margin: 0;
-        line-height: 1.05;
+        line-height: 1;
       }
+      .title .accent { color: var(--brand); }
       .subtitle {
         display: flex;
         flex-wrap: wrap;
         gap: 4px 12px;
-        margin-top: 8px;
-        font-size: 12.5px;
+        margin-top: 12px;
+        font-size: 13px;
+        font-weight: 500;
         color: var(--muted-strong);
         letter-spacing: 0.005em;
       }
       .subtitle .sep { color: var(--muted); }
       .subtitle a {
-        color: inherit;
+        color: var(--brand);
         text-decoration: none;
-        border-bottom: 1px dotted var(--hairline-strong);
+        border-bottom: 1px solid var(--brand-line);
         padding-bottom: 1px;
       }
-      .subtitle a:hover { color: var(--fg); border-bottom-color: var(--muted-strong); }
+      .subtitle a:hover { color: var(--brand-strong); border-bottom-color: var(--brand); }
 
-      /* ───────────────── day sections ───────────────── */
-
-      .day {
-        margin-top: 22px;
-      }
+      /* ─── day sections ─── */
+      .day { margin-top: 22px; }
       .day-head {
         display: flex;
         align-items: baseline;
@@ -142,14 +162,14 @@
         margin-bottom: 6px;
       }
       .day-title {
-        font-family: var(--font-serif);
-        font-style: italic;
-        font-weight: 500;
+        font-family: var(--font-sans);
+        font-weight: 700;
         font-size: 15px;
-        letter-spacing: -0.005em;
+        letter-spacing: -0.01em;
         margin: 0;
         color: var(--fg);
       }
+      .day-title .weekday { color: var(--brand); }
       .day-meta {
         font-size: 11px;
         letter-spacing: 0.1em;
@@ -157,11 +177,8 @@
         color: var(--muted);
       }
 
-      /* ───────────────── session row ───────────────── */
-
-      .sessions {
-        border-top: 1px solid var(--hairline);
-      }
+      /* ─── session row ─── */
+      .sessions { border-top: 1px solid var(--hairline); }
       .session {
         display: grid;
         grid-template-columns: 84px 1fr;
@@ -174,11 +191,7 @@
         position: relative;
       }
       .session:hover { background: var(--hover); }
-
-      /* featured session — you-are-here, subtly amber */
-      .session.is-featured {
-        background: var(--accent-soft);
-      }
+      .session.is-featured { background: var(--accent-soft); }
       .session.is-featured::before {
         content: "";
         position: absolute;
@@ -200,7 +213,7 @@
       }
       .times .start {
         font-size: 15px;
-        font-weight: 550;
+        font-weight: 700;
         color: var(--fg);
         letter-spacing: -0.005em;
       }
@@ -229,7 +242,7 @@
       }
       .title-line {
         font-size: 15px;
-        font-weight: 550;
+        font-weight: 600;
         letter-spacing: -0.005em;
         line-height: 1.35;
         color: var(--fg);
@@ -238,7 +251,7 @@
       .featured-tag {
         flex-shrink: 0;
         font-size: 10px;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--accent-fg);
@@ -248,7 +261,7 @@
         border-radius: 999px;
       }
       .byline {
-        font-family: var(--font-serif);
+        font-family: var(--font-sans);
         font-style: italic;
         font-size: 13px;
         color: var(--muted-strong);
@@ -264,203 +277,57 @@
         max-width: 60ch;
       }
 
-      /* ───────────────── ticket panel ───────────────── */
-
-      .ticket-panel {
-        margin-top: 32px;
-        padding: 22px 22px 20px;
-        background: var(--surface);
-        border: 1px solid var(--hairline);
-        border-radius: 14px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-      }
-      .panel-head {
-        margin-bottom: 16px;
-      }
-      .panel-title {
-        font-family: var(--font-serif);
-        font-weight: 500;
-        font-size: 17px;
-        letter-spacing: -0.01em;
-        margin: 0 0 4px;
-        color: var(--fg);
-      }
-      .panel-sub {
-        margin: 0;
-        color: var(--muted-strong);
-        font-size: 12.5px;
-        letter-spacing: 0.005em;
-      }
-
-      .tiers {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-      }
-      @media (max-width: 460px) {
-        .tiers { grid-template-columns: 1fr; }
-      }
-      .tier {
-        appearance: none;
-        text-align: left;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 14px 16px 16px;
-        border: 1px solid var(--hairline);
-        border-radius: 10px;
-        background: var(--bg);
-        color: var(--fg);
-        font: inherit;
-        cursor: pointer;
-        position: relative;
-        transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease),
-          transform var(--dur) var(--ease);
-      }
-      .tier:hover {
-        border-color: var(--hairline-strong);
-        background: var(--hover);
-      }
-      .tier:active { transform: translateY(1px); }
-      .tier[disabled] { opacity: 0.55; cursor: default; }
-
-      .tier .tier-name {
-        font-family: var(--font-serif);
-        font-weight: 500;
-        font-size: 14px;
-        color: var(--muted-strong);
-      }
-      .tier .tier-price {
-        font-size: 24px;
-        font-weight: 550;
-        letter-spacing: -0.015em;
-        color: var(--fg);
-        font-feature-settings: "tnum" 1, "lnum" 1;
-        line-height: 1.1;
-      }
-      .tier .tier-price .currency {
-        font-size: 15px;
-        color: var(--muted-strong);
-        padding-right: 2px;
-        vertical-align: 1px;
-      }
-      .tier .tier-desc {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 2px;
-      }
-      .tier .tier-cta {
-        margin-top: 12px;
-        font-size: 12px;
-        font-weight: 550;
-        letter-spacing: 0.01em;
-        color: var(--fg);
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-      }
-      .tier .tier-cta .arrow { transition: transform var(--dur) var(--ease); }
-      .tier:hover .tier-cta .arrow { transform: translateX(2px); }
-
-      .tier .tag-best {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        font-size: 9.5px;
-        font-weight: 600;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
-        color: var(--accent-fg);
-        background: var(--accent-soft);
-        border: 1px solid var(--accent-line);
-        padding: 2px 7px;
-        border-radius: 999px;
-      }
-
-      .panel-error {
-        margin-top: 12px;
-        font-size: 12px;
-        color: light-dark(#b91c1c, #fca5a5);
-      }
-
-      /* ───────────────── ticket confirm ───────────────── */
-
-      .ticket-confirm {
-        margin-top: 32px;
-        padding: 20px 22px;
-        background: var(--surface);
-        border: 1px solid var(--accent-line);
-        border-radius: 14px;
-        display: grid;
-        grid-template-columns: 40px 1fr;
-        gap: 16px;
-        align-items: center;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-        animation: confirm-in 400ms var(--ease);
-      }
-      @keyframes confirm-in {
-        from { opacity: 0; transform: translateY(6px); }
-        to   { opacity: 1; transform: none; }
-      }
-      .ticket-confirm .check {
-        width: 40px;
-        height: 40px;
-        border-radius: 999px;
-        display: grid;
-        place-items: center;
-        background: var(--accent-soft);
-        color: var(--accent);
-        font-size: 20px;
-        font-weight: 600;
-      }
-      .confirm-title {
-        font-family: var(--font-serif);
-        font-weight: 500;
-        font-size: 16px;
-        letter-spacing: -0.005em;
-        color: var(--fg);
-        margin: 0 0 3px;
-      }
-      .confirm-meta {
-        font-size: 12.5px;
-        color: var(--muted-strong);
-        letter-spacing: 0.005em;
-      }
-      .confirm-meta .id {
-        font-family: var(--font-mono);
-        font-size: 11.5px;
-        padding: 1px 6px;
-        background: var(--hover);
-        border-radius: 4px;
-        margin-left: 2px;
-      }
-
-      /* ───────────────── footer ───────────────── */
-
+      /* ─── footer ─── */
       footer {
-        margin-top: 32px;
+        margin-top: 24px;
         padding-top: 16px;
         border-top: 1px solid var(--hairline);
         display: flex;
-        align-items: center;
         justify-content: space-between;
-        font-size: 11.5px;
-        color: var(--muted);
-        letter-spacing: 0.01em;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--muted-strong);
       }
       footer .brand {
-        font-family: var(--font-serif);
-        font-style: italic;
+        font-family: var(--font-sans);
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--brand);
+        font-size: 11.5px;
       }
-      footer a {
-        color: inherit;
-        text-decoration: none;
-        border-bottom: 1px dotted var(--hairline-strong);
+      footer .buy-hint {
+        color: var(--muted-strong);
       }
-      footer a:hover { color: var(--muted-strong); }
+      footer .going {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--accent-fg);
+        font-weight: 600;
+      }
+      footer .going .check {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      footer .going .mono {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        opacity: 0.85;
+        color: var(--muted-strong);
+        margin-left: 2px;
+      }
 
-      /* ───────────────── empty state ───────────────── */
-
+      /* ─── empty state ─── */
       .empty {
         margin: 40px 0;
         padding: 40px 20px;
@@ -468,8 +335,8 @@
         color: var(--muted-strong);
       }
       .empty h2 {
-        font-family: var(--font-serif);
-        font-weight: 500;
+        font-family: var(--font-sans);
+        font-weight: 700;
         margin: 0 0 6px;
       }
       .empty p { margin: 0; font-size: 13px; }
@@ -484,33 +351,23 @@
 
          Data flow (Apps SDK):
            1. Host renders this HTML inside an iframe.
-           2. `window.openai.toolOutput` is populated with the tool's
-              `structuredContent` (our schedule + optional ticket).
-           3. If the host re-runs the tool (or a mutation lands),
-              `openai:set_globals` fires with the new toolOutput → we
-              re-render.
+           2. `window.openai.toolOutput` is populated with `structuredContent`
+              (schedule + optional ticket).
+           3. On host updates, `openai:set_globals` fires → we re-render.
+
+         The buy flow lives in the separate `buy-widget.html`; this widget
+         is read-only. The footer shows a "you're going" chip if a ticket
+         already exists.
          ───────────────────────────────────────────────────────────────── */
 
       const root = document.getElementById("root");
 
-      /** @type {{talks:any[], days:any[], track:any, ticket:any, saving:boolean, error:string|null}} */
-      const state = {
-        talks: [],
-        days: [],
-        track: null,
-        ticket: null,
-        // Local UI-only state for the buy flow.
-        saving: false,
-        error: null,
-      };
+      const state = { talks: [], days: [], track: null, ticket: null };
 
-      // The host stamps a theme onto <html>; we also fall back to the media
-      // query. Belt-and-suspenders per the docs.
       function applyTheme() {
         const t = window.openai?.theme;
         if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
       }
-
       function readToolOutput() {
         const out = window.openai?.toolOutput;
         if (!out || typeof out !== "object") return;
@@ -518,12 +375,8 @@
         state.days = Array.isArray(out.days) ? out.days : [];
         state.track = out.track ?? null;
         state.ticket = out.ticket ?? null;
-        // Any host-driven update clears in-flight buy UI state.
-        state.saving = false;
-        state.error = null;
       }
 
-      // Small DOM helper — readable, not a framework.
       function el(tag, attrs = {}, ...children) {
         const node = document.createElement(tag);
         for (const [k, v] of Object.entries(attrs)) {
@@ -559,12 +412,17 @@
           location: "Rovinj",
           conferenceUrl: "https://websummercamp.com/2026/program/js",
         };
-
         return el(
           "header",
           {},
           el("div", { class: "eyebrow" }, el("span", { class: "dot" }), track.conference),
-          el("h1", { class: "title" }, `The ${track.label} track`),
+          el(
+            "h1",
+            { class: "title" },
+            "The ",
+            el("span", { class: "accent" }, track.label),
+            " track",
+          ),
           el(
             "div",
             { class: "subtitle" },
@@ -587,7 +445,6 @@
           if (i > 0) parts.push(el("span", { class: "sep" }, "·"));
           parts.push(el("span", { class: "name" }, speakers[i].name));
         }
-        // Collapse orgs: if all speakers share an org, list it once.
         const orgs = [...new Set(speakers.map((s) => s.org).filter(Boolean))];
         if (orgs.length === 1) {
           parts.push(el("span", { class: "sep" }, "·"));
@@ -626,25 +483,40 @@
           t.abstract ? el("div", { class: "abstract" }, t.abstract) : null,
         );
 
-        return el("div", { class: `session${t.featured ? " is-featured" : ""}`, "data-id": t.id }, times, body);
+        return el(
+          "div",
+          { class: `session${t.featured ? " is-featured" : ""}`, "data-id": t.id },
+          times,
+          body,
+        );
       }
 
       function renderDay(day) {
         const talksForDay = state.talks.filter((t) => t.day === day.day);
         if (talksForDay.length === 0) return null;
-        const sessions = el(
-          "div",
-          { class: "sessions" },
-          ...talksForDay.map(renderSession),
-        );
+        const sessions = el("div", { class: "sessions" }, ...talksForDay.map(renderSession));
+
+        const [weekday, rest] = day.label.includes("·")
+          ? day.label.split(/\s*·\s*/, 2)
+          : [day.label, ""];
+
         return el(
           "section",
           { class: "day" },
           el(
             "div",
             { class: "day-head" },
-            el("h2", { class: "day-title" }, day.label),
-            el("span", { class: "day-meta" }, `${talksForDay.length} session${talksForDay.length === 1 ? "" : "s"}`),
+            el(
+              "h2",
+              { class: "day-title" },
+              el("span", { class: "weekday" }, weekday),
+              rest ? ` · ${rest}` : "",
+            ),
+            el(
+              "span",
+              { class: "day-meta" },
+              `${talksForDay.length} session${talksForDay.length === 1 ? "" : "s"}`,
+            ),
           ),
           sessions,
         );
@@ -659,151 +531,38 @@
         );
       }
 
-      // ── ticket flow ──────────────────────────────────────────────────
-      //
-      // The widget can't reach our HTTP server directly — the user's Bearer
-      // token lives with ChatGPT, not in the iframe. Instead we ask the host
-      // to invoke a tool on our behalf via `window.openai.callTool`. When
-      // it resolves, we take the returned `structuredContent` (the full
-      // updated schedule + new ticket) and swap it into state.
-      const PRICES = {
-        earlybird: { label: "Early bird", price: 599, desc: "Book by end of April" },
-        standard: { label: "Standard", price: 799, desc: "Available through July" },
-      };
-
-      async function buyTicket(tier) {
-        if (state.saving) return;
-        state.saving = true;
-        state.error = null;
-        render();
-        try {
-          const result = await window.openai.callTool("buy_ticket", { tier });
-          const next = result?.structuredContent;
-          if (next) {
-            state.talks = Array.isArray(next.talks) ? next.talks : state.talks;
-            state.days = Array.isArray(next.days) ? next.days : state.days;
-            state.track = next.track ?? state.track;
-            state.ticket = next.ticket ?? null;
-          }
-        } catch (e) {
-          state.error = e?.message ?? String(e);
-        } finally {
-          state.saving = false;
-          render();
-        }
-      }
-
-      function renderTicketPanel() {
-        // Held a ticket already → confirmation card.
-        if (state.ticket) {
-          const t = state.ticket;
-          const tierLabel = PRICES[t.tier]?.label ?? t.tier;
-          return el(
-            "div",
-            { class: "ticket-confirm" },
-            el("div", { class: "check", "aria-hidden": "true" }, "✓"),
-            el(
-              "div",
-              {},
-              el("div", { class: "confirm-title" }, "You're going to Web Summer Camp"),
-              el(
-                "div",
-                { class: "confirm-meta" },
-                `${tierLabel} pass · `,
-                el("span", { class: "id" }, t.id),
-                t.attendeeName ? ` · ${t.attendeeName}` : "",
-              ),
-            ),
-          );
-        }
-
-        // No ticket → tier picker.
-        const tier = (id, opts) =>
-          el(
-            "button",
-            {
-              class: "tier",
-              type: "button",
-              disabled: state.saving,
-              onclick: () => buyTicket(id),
-            },
-            opts.recommended ? el("span", { class: "tag-best" }, "best value") : null,
-            el("span", { class: "tier-name" }, opts.label),
-            el(
-              "span",
-              { class: "tier-price" },
-              el("span", { class: "currency" }, "€"),
-              String(opts.price),
-            ),
-            el("span", { class: "tier-desc" }, opts.desc),
-            el(
-              "span",
-              { class: "tier-cta" },
-              state.saving ? "Buying…" : `Buy ${opts.label.toLowerCase()}`,
-              !state.saving && el("span", { class: "arrow" }, "→"),
-            ),
-          );
-
-        return el(
-          "div",
-          { class: "ticket-panel" },
-          el(
-            "div",
-            { class: "panel-head" },
-            el("h2", { class: "panel-title" }, "Get your ticket"),
-            el(
-              "p",
-              { class: "panel-sub" },
-              "Full 4-day pass · all 5 workshop tracks · evening events included.",
-            ),
-          ),
-          el(
-            "div",
-            { class: "tiers" },
-            tier("earlybird", { ...PRICES.earlybird, recommended: true }),
-            tier("standard", PRICES.standard),
-          ),
-          state.error ? el("div", { class: "panel-error" }, state.error) : null,
-        );
-      }
-
       function renderFooter() {
+        const ticket = state.ticket;
         return el(
           "footer",
           {},
           el("span", { class: "brand" }, "WSC · JavaScript"),
-          state.track
+          ticket
             ? el(
-                "a",
-                { href: state.track.conferenceUrl, target: "_blank", rel: "noreferrer noopener" },
-                "Program on websummercamp.com",
+                "span",
+                { class: "going" },
+                el("span", { class: "check" }, "✓"),
+                "You're going",
+                el("span", { class: "mono" }, ticket.id),
               )
-            : null,
+            : el("span", { class: "buy-hint" }, "Ask ChatGPT to buy your ticket →"),
         );
       }
 
       function render() {
         const container = el("div", { class: "container" });
         container.append(renderHeader());
-
         const dayEls = state.days.map(renderDay).filter(Boolean);
-        if (dayEls.length === 0) {
-          container.append(renderEmpty());
-        } else {
-          for (const d of dayEls) container.append(d);
-        }
-
-        container.append(renderTicketPanel());
+        if (dayEls.length === 0) container.append(renderEmpty());
+        else for (const d of dayEls) container.append(d);
         container.append(renderFooter());
         root.replaceChildren(container);
       }
 
-      // ── boot + subscribe ─────────────────────────────────────────────
       applyTheme();
       readToolOutput();
       render();
 
-      // Reactive: host updates window.openai globals via this event.
       window.addEventListener(
         "openai:set_globals",
         () => {

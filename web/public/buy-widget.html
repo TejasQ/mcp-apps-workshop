@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Buy · Web Summer Camp 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ─────────────────────────────────────────────────────────────────
+         Web Summer Camp 2026 — buy widget.
+
+         A single-purpose ticket-buy surface. Two tier cards on entry;
+         a celebratory confirmation card after purchase. Same WSC brand
+         palette as the schedule widget (blue + coral + Inter), tuned for
+         a shorter, hero-heavy layout.
+         ───────────────────────────────────────────────────────────────── */
+
+      :root {
+        color-scheme: light dark;
+
+        --wsc-blue: #2970ef;
+        --wsc-blue-strong: #1e5cd8;
+        --wsc-blue-soft: light-dark(rgba(41, 112, 239, 0.1), rgba(74, 126, 219, 0.18));
+        --wsc-blue-line: light-dark(rgba(41, 112, 239, 0.32), rgba(74, 126, 219, 0.5));
+        --wsc-coral: #f97b62;
+        --wsc-coral-fg: light-dark(#c04a34, #ffb19d);
+        --wsc-coral-soft: light-dark(rgba(249, 123, 98, 0.14), rgba(249, 123, 98, 0.2));
+        --wsc-coral-line: light-dark(rgba(249, 123, 98, 0.5), rgba(249, 123, 98, 0.6));
+        --wsc-yellow: #f9dd67;
+
+        --bg: light-dark(#fbfaf7, #0c0d10);
+        --surface: light-dark(#ffffff, #17181c);
+        --fg: light-dark(#141517, #f2f2f4);
+        --muted: light-dark(rgba(45, 55, 72, 0.62), rgba(200, 205, 215, 0.62));
+        --muted-strong: light-dark(#4a5468, #b6bcc9);
+        --hairline: light-dark(rgba(20, 30, 50, 0.08), rgba(255, 255, 255, 0.08));
+        --hairline-strong: light-dark(rgba(20, 30, 50, 0.14), rgba(255, 255, 255, 0.16));
+        --hover: light-dark(rgba(20, 30, 50, 0.03), rgba(255, 255, 255, 0.035));
+
+        --danger: light-dark(#b91c1c, #fca5a5);
+        --danger-soft: light-dark(rgba(185, 28, 28, 0.08), rgba(252, 165, 165, 0.12));
+
+        --pad-x: 22px;
+        --pad-y: 24px;
+        --dur: 220ms;
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+
+        --font-sans:
+          "Inter", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial, sans-serif;
+        --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      }
+
+      [data-theme="light"] { color-scheme: light; }
+      [data-theme="dark"] { color-scheme: dark; }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.5;
+        font-feature-settings: "ss01", "cv11" 1;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      .container {
+        max-width: 620px;
+        margin: 0 auto;
+        padding: var(--pad-y) var(--pad-x) 32px;
+      }
+
+      /* ─── hero ─── */
+      .hero {
+        text-align: center;
+        padding: 12px 0 24px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--wsc-blue);
+        margin-bottom: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .eyebrow .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--wsc-blue);
+        box-shadow: 0 0 0 3px var(--wsc-blue-soft);
+      }
+      .title {
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.02;
+        margin: 0;
+      }
+      .title .accent { color: var(--wsc-blue); }
+      .subtitle {
+        margin: 12px auto 0;
+        max-width: 440px;
+        font-size: 14px;
+        color: var(--muted-strong);
+        letter-spacing: 0.005em;
+      }
+
+      /* ─── tiers ─── */
+      .tiers {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 6px;
+      }
+      @media (max-width: 480px) {
+        .tiers { grid-template-columns: 1fr; }
+      }
+      .tier {
+        appearance: none;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        padding: 18px 20px 20px;
+        border: 1.5px solid var(--hairline);
+        border-radius: 14px;
+        background: var(--surface);
+        color: var(--fg);
+        font: inherit;
+        cursor: pointer;
+        position: relative;
+        transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease),
+          transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+      }
+      .tier:hover {
+        border-color: var(--wsc-blue-line);
+        background: var(--wsc-blue-soft);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 24px -12px rgba(41, 112, 239, 0.35);
+      }
+      .tier:active { transform: translateY(0); }
+      .tier[disabled] { opacity: 0.55; cursor: default; transform: none; box-shadow: none; }
+      .tier[disabled]:hover { background: var(--surface); border-color: var(--hairline); }
+
+      .tier-name {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted-strong);
+        margin-bottom: 6px;
+      }
+      .tier-price {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1;
+        color: var(--fg);
+        font-feature-settings: "tnum" 1, "lnum" 1;
+      }
+      .tier-price .currency {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--muted-strong);
+        padding-right: 3px;
+        vertical-align: 3px;
+      }
+      .tier-desc {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      .tier-cta {
+        margin-top: 16px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--wsc-blue);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .tier-cta .arrow { transition: transform var(--dur) var(--ease); }
+      .tier:hover .tier-cta .arrow { transform: translateX(3px); }
+      .tier-cta.saving { color: var(--muted-strong); }
+
+      .tag-best {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #4a3a00;
+        background: var(--wsc-yellow);
+        border: 0;
+        padding: 3px 8px;
+        border-radius: 999px;
+      }
+
+      /* ─── includes list ─── */
+      .includes {
+        margin-top: 20px;
+        padding: 16px 18px;
+        background: var(--hover);
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+      }
+      .includes-title {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--muted-strong);
+        margin: 0 0 8px;
+      }
+      .includes ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 4px;
+      }
+      .includes li {
+        font-size: 13px;
+        color: var(--muted-strong);
+        display: flex;
+        gap: 8px;
+      }
+      .includes li::before {
+        content: "";
+        width: 4px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--wsc-blue);
+        margin-top: 8px;
+        flex-shrink: 0;
+      }
+
+      /* ─── error ─── */
+      .error {
+        margin-top: 12px;
+        padding: 10px 14px;
+        background: var(--danger-soft);
+        border: 1px solid var(--danger);
+        border-radius: 8px;
+        font-size: 12.5px;
+        color: var(--danger);
+      }
+
+      /* ─── confirmation ─── */
+      .confirm {
+        text-align: center;
+        padding: 12px 0 8px;
+        animation: enter 420ms var(--ease);
+      }
+      @keyframes enter {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: none; }
+      }
+      .check {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 20px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: var(--wsc-coral-soft);
+        color: var(--wsc-coral-fg);
+        font-size: 36px;
+        font-weight: 700;
+        line-height: 1;
+        box-shadow: 0 0 0 8px light-dark(rgba(249, 123, 98, 0.06), rgba(249, 123, 98, 0.08));
+      }
+      .confirm-title {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin: 0 0 10px;
+      }
+      .confirm-title .accent { color: var(--wsc-coral); }
+      .confirm-meta {
+        color: var(--muted-strong);
+        font-size: 14px;
+        margin: 0 0 22px;
+      }
+      .ticket-card {
+        margin: 0 auto;
+        max-width: 400px;
+        padding: 20px 24px;
+        background: var(--surface);
+        border: 1px solid var(--hairline-strong);
+        border-radius: 14px;
+        display: grid;
+        gap: 14px;
+      }
+      .ticket-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 13px;
+      }
+      .ticket-row .label {
+        font-weight: 600;
+        color: var(--muted-strong);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 10.5px;
+      }
+      .ticket-row .value {
+        color: var(--fg);
+        font-weight: 500;
+      }
+      .ticket-row .value.mono {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        background: var(--hover);
+        padding: 2px 8px;
+        border-radius: 5px;
+      }
+
+      /* ─── footer ─── */
+      footer {
+        margin-top: 28px;
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+      footer .brand { color: var(--wsc-blue); }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="module">
+      /* ─────────────────────────────────────────────────────────────────
+         Buy widget runtime.
+
+         Two states, driven by `state.ticket`:
+           - null    → tier picker + includes list
+           - truthy  → celebratory confirmation
+
+         Mutations go through the host. The `callTool` helper tries THREE
+         paths in order, since the Apps SDK preview surfaces the API in
+         slightly different places depending on host version:
+           1. `window.openai.callTool(name, args)`
+           2. `window.openai.mcp?.callTool(name, args)`
+           3. Raw JSON-RPC over `window.parent.postMessage`
+         If all three fail we surface a visible error inline.
+         ───────────────────────────────────────────────────────────────── */
+
+      const root = document.getElementById("root");
+
+      const state = {
+        track: null,
+        ticket: null,
+        saving: false,
+        savingTier: null,
+        error: null,
+      };
+
+      const PRICES = {
+        earlybird: { label: "Early bird", price: 599, desc: "Book by end of April" },
+        standard: { label: "Standard", price: 799, desc: "Available through July" },
+      };
+
+      const INCLUDED = [
+        "Access to all 5 workshop tracks",
+        "3 days of hands-on sessions",
+        "Evening events + speaker meetups",
+        "Coffee, lunch, and camp dinner",
+      ];
+
+      function applyTheme() {
+        const t = window.openai?.theme;
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      }
+
+      function readToolOutput() {
+        const out = window.openai?.toolOutput;
+        if (!out || typeof out !== "object") return;
+        state.track = out.track ?? state.track;
+        state.ticket = out.ticket ?? null;
+        // Any host-driven update clears in-flight buy UI.
+        state.saving = false;
+        state.savingTier = null;
+        state.error = null;
+      }
+
+      function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v == null || v === false) continue;
+          if (k === "class") node.className = v;
+          else if (k === "html") node.innerHTML = v;
+          else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+          else if (v === true) node.setAttribute(k, "");
+          else node.setAttribute(k, String(v));
+        }
+        for (const c of children.flat()) {
+          if (c == null || c === false) continue;
+          node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+        }
+        return node;
+      }
+
+      // Fallback: JSON-RPC over postMessage to the parent frame.
+      function postMessageCall(name, args) {
+        return new Promise((resolve, reject) => {
+          const id = `buy-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          const timeoutMs = 20000;
+          const timer = setTimeout(() => {
+            window.removeEventListener("message", handler);
+            reject(new Error("Buy request timed out."));
+          }, timeoutMs);
+          function handler(event) {
+            const data = event.data;
+            if (!data || data.id !== id) return;
+            clearTimeout(timer);
+            window.removeEventListener("message", handler);
+            if (data.error) reject(new Error(data.error.message || "Buy failed."));
+            else resolve(data.result);
+          }
+          window.addEventListener("message", handler);
+          window.parent.postMessage(
+            {
+              jsonrpc: "2.0",
+              id,
+              method: "tools/call",
+              params: { name, arguments: args },
+            },
+            "*",
+          );
+        });
+      }
+
+      async function callTool(name, args) {
+        // 1. The preferred, documented path.
+        if (typeof window.openai?.callTool === "function") {
+          return await window.openai.callTool(name, args);
+        }
+        // 2. Some host builds nest it under .mcp — try that.
+        if (typeof window.openai?.mcp?.callTool === "function") {
+          return await window.openai.mcp.callTool(name, args);
+        }
+        // 3. Last resort: the raw JSON-RPC bridge.
+        return await postMessageCall(name, args);
+      }
+
+      // A click should feel conversational — ChatGPT should visibly reply
+      // with a confirmation, not silently swap widget state. That means
+      // `sendFollowUpMessage` (inserts a user turn, the model responds,
+      // the response attaches the buy widget in its confirmed state), NOT
+      // `callTool` (silent mutation). We keep callTool + postMessage as
+      // fallbacks for host builds that don't expose sendFollowUpMessage.
+      function postMessageUi(kind, params) {
+        return new Promise((resolve) => {
+          const id = `buy-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          window.parent.postMessage(
+            { jsonrpc: "2.0", id, method: kind, params },
+            "*",
+          );
+          // ui/message is fire-and-forget on most hosts; give it a tick
+          // to be sent and resolve.
+          setTimeout(resolve, 100);
+        });
+      }
+
+      async function sendMessage(prompt) {
+        // 1. Documented Apps SDK path.
+        if (typeof window.openai?.sendFollowUpMessage === "function") {
+          try {
+            await window.openai.sendFollowUpMessage({ prompt });
+            console.log("[wsc-buy] sendFollowUpMessage sent:", prompt);
+            return true;
+          } catch (e) {
+            console.error("[wsc-buy] sendFollowUpMessage failed:", e);
+          }
+        }
+        // 2. Raw bridge fallback.
+        try {
+          await postMessageUi("ui/message", { prompt });
+          console.log("[wsc-buy] ui/message posted:", prompt);
+          return true;
+        } catch (e) {
+          console.error("[wsc-buy] ui/message failed:", e);
+        }
+        return false;
+      }
+
+      async function buyTicket(tier) {
+        if (state.saving) return;
+        state.saving = true;
+        state.savingTier = tier;
+        state.error = null;
+        render();
+
+        const prompt =
+          tier === "earlybird"
+            ? "I'd like to buy the early bird ticket for Web Summer Camp 2026."
+            : "I'd like to buy the standard ticket for Web Summer Camp 2026.";
+
+        const ok = await sendMessage(prompt);
+
+        if (!ok) {
+          state.saving = false;
+          state.savingTier = null;
+          state.error =
+            "Could not reach ChatGPT from the widget. Type your buy request into the chat directly.";
+          render();
+          return;
+        }
+
+        // sendFollowUpMessage succeeded. ChatGPT will post the user turn,
+        // the model will call buy_ticket, and the resulting new render of
+        // this widget arrives via `openai:set_globals` — which
+        // readToolOutput() picks up and re-renders as the confirmed state.
+        // We just leave the "Confirming…" button on screen until then.
+      }
+
+      // ── views ────────────────────────────────────────────────────────
+
+      function renderHero() {
+        const track = state.track;
+        return el(
+          "section",
+          { class: "hero" },
+          el("div", { class: "eyebrow" }, el("span", { class: "dot" }), "Web Summer Camp 2026"),
+          el(
+            "h1",
+            { class: "title" },
+            "Buy your ",
+            el("span", { class: "accent" }, "ticket"),
+          ),
+          el(
+            "p",
+            { class: "subtitle" },
+            track
+              ? `${track.dates} · ${track.location} · Full 4-day pass with every workshop track.`
+              : "Full 4-day pass with every workshop track.",
+          ),
+        );
+      }
+
+      function renderTierPicker() {
+        const tier = (id, opts, best) =>
+          el(
+            "button",
+            {
+              class: "tier",
+              type: "button",
+              disabled: state.saving,
+              onclick: () => buyTicket(id),
+            },
+            best ? el("span", { class: "tag-best" }, "best value") : null,
+            el("span", { class: "tier-name" }, opts.label),
+            el(
+              "span",
+              { class: "tier-price" },
+              el("span", { class: "currency" }, "€"),
+              String(opts.price),
+            ),
+            el("span", { class: "tier-desc" }, opts.desc),
+            el(
+              "span",
+              { class: `tier-cta${state.saving ? " saving" : ""}` },
+              state.savingTier === id ? "Confirming…" : `Buy ${opts.label.toLowerCase()}`,
+              state.savingTier !== id && el("span", { class: "arrow" }, "→"),
+            ),
+          );
+
+        const container = el("div", {});
+        container.append(
+          el(
+            "div",
+            { class: "tiers" },
+            tier("earlybird", PRICES.earlybird, true),
+            tier("standard", PRICES.standard, false),
+          ),
+        );
+        container.append(
+          el(
+            "div",
+            { class: "includes" },
+            el("h3", { class: "includes-title" }, "What's included"),
+            el("ul", {}, ...INCLUDED.map((s) => el("li", {}, s))),
+          ),
+        );
+        if (state.error) container.append(el("div", { class: "error" }, state.error));
+        return container;
+      }
+
+      function renderConfirm() {
+        const t = state.ticket;
+        const tierLabel = PRICES[t.tier]?.label ?? t.tier;
+        return el(
+          "div",
+          { class: "confirm" },
+          el("div", { class: "check" }, "✓"),
+          el(
+            "h1",
+            { class: "confirm-title" },
+            "You're ",
+            el("span", { class: "accent" }, "going"),
+            ".",
+          ),
+          el("p", { class: "confirm-meta" }, `See you at Web Summer Camp 2026.`),
+          el(
+            "div",
+            { class: "ticket-card" },
+            el(
+              "div",
+              { class: "ticket-row" },
+              el("span", { class: "label" }, "Tier"),
+              el("span", { class: "value" }, `${tierLabel} pass · €${t.price}`),
+            ),
+            el(
+              "div",
+              { class: "ticket-row" },
+              el("span", { class: "label" }, "Ticket"),
+              el("span", { class: "value mono" }, t.id),
+            ),
+            t.attendeeName
+              ? el(
+                  "div",
+                  { class: "ticket-row" },
+                  el("span", { class: "label" }, "Attendee"),
+                  el("span", { class: "value" }, t.attendeeName),
+                )
+              : null,
+          ),
+        );
+      }
+
+      function renderFooter() {
+        return el(
+          "footer",
+          {},
+          el("span", { class: "brand" }, "WSC 2026"),
+          " · Rovinj · Jul 1 – 4",
+        );
+      }
+
+      function render() {
+        const container = el("div", { class: "container" });
+        container.append(renderHero());
+        container.append(state.ticket ? renderConfirm() : renderTierPicker());
+        container.append(renderFooter());
+        root.replaceChildren(container);
+      }
+
+      // ── boot + subscribe ─────────────────────────────────────────────
+      applyTheme();
+      readToolOutput();
+      render();
+
+      window.addEventListener(
+        "openai:set_globals",
+        () => {
+          applyTheme();
+          readToolOutput();
+          render();
+        },
+        { passive: true },
+      );
+    </script>
+  </body>
+</html>
