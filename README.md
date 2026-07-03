@@ -77,6 +77,73 @@ scripts/
 warmup.ts         Block-1 streaming warmup
 ```
 
+## Connect to ChatGPT
+
+The Apps SDK is in preview. You enable Developer Mode once, then treat every
+change to the server as a "reload the connector" cycle.
+
+1. **Run the server locally.**
+
+   ```bash
+   npm run dev          # tsx watch, PORT=8787
+   ```
+
+2. **Expose it publicly.** ChatGPT needs to reach your server, so tunnel
+   through ngrok:
+
+   ```bash
+   ngrok http 8787
+   ```
+
+   Copy the `https://…ngrok.app` URL. Your connector URL is that + `/mcp`.
+
+3. **Enable Developer Mode** in ChatGPT once (Settings → Advanced →
+   Developer Mode). This unlocks the "Create connector" flow.
+
+4. **Create the connector.** Settings → **Apps and Connectors** →
+   **Create**. Name it (e.g. "WSC Schedule — local"), paste the ngrok URL
+   with `/mcp`, leave auth as **No authentication**, and Create.
+
+5. **Enable the connector in a chat.** In a new chat, click **+** → toggle
+   the connector on. Then ask *"what's on the JavaScript track Friday?"* or
+   *"when is Tejas's talk?"*.
+
+### The refresh-after-every-change rule
+
+ChatGPT caches tool descriptors and widget HTML aggressively. Whenever you
+change server code:
+
+  1. Save (tsx watch restarts the server).
+  2. In ChatGPT, click the **connector chip** in the composer → **Refresh**.
+  3. In stubborn cases, start a new chat.
+
+If you change the widget HTML *without* changing its `ui://` URI, ChatGPT
+may serve the cached copy indefinitely. Bump the URI (e.g.
+`ui://widget/schedule-v2.html`) when you want to force a hard reload — the
+Apps SDK docs recommend this pattern explicitly.
+
+### Verify without ChatGPT
+
+```bash
+# Health
+curl -s http://localhost:8787/ | jq
+
+# Initialize
+curl -s -X POST http://localhost:8787/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"0.0.0"}}}' | jq
+
+# tools/list
+curl -s -X POST http://localhost:8787/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq
+```
+
+Or use the [MCP Inspector][inspector] — its Auth panel is invaluable when
+you get to block 6.
+
 ## Documentation index
 
 - [Connect to ChatGPT](#connect-to-chatgpt) — the ngrok + Developer Mode flow (block 3)
@@ -86,6 +153,8 @@ warmup.ts         Block-1 streaming warmup
 
 The [Apps SDK is in preview][sdk] and moves fast. If anything below
 diverges from the docs, follow the docs and open an issue on this repo.
+
+[inspector]: https://modelcontextprotocol.io/legacy/tools/inspector
 
 [sdk]: https://developers.openai.com/apps-sdk
 [mcp]: https://modelcontextprotocol.io

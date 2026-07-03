@@ -15,6 +15,16 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { registerListTalks } from "./tools/list.ts";
 import { json, notFound, readJsonBody, setCors } from "./http.ts";
 
+// OAuth discovery routes the ChatGPT connector wizard probes on connect.
+// In noauth mode we deliberately do NOT implement them, but we still want to
+// return a fast, explicit 404 (with no-store) so the wizard sees "no auth
+// configured" rather than a proxy 502 through ngrok.
+const WELL_KNOWN_NOAUTH = new Set([
+  "/.well-known/oauth-protected-resource",
+  "/.well-known/oauth-authorization-server",
+  "/.well-known/openid-configuration",
+]);
+
 const PORT = Number(process.env.PORT ?? 8787);
 const MCP_PATH = "/mcp";
 const MCP_METHODS = new Set(["GET", "POST", "DELETE"]);
@@ -76,6 +86,11 @@ const httpServer = createServer(async (req, res) => {
 
   if (url.pathname === MCP_PATH && MCP_METHODS.has(req.method ?? "")) {
     return handleMcp(req, res);
+  }
+
+  if (WELL_KNOWN_NOAUTH.has(url.pathname) && (process.env.AUTH_MODE ?? "noauth") === "noauth") {
+    res.setHeader("Cache-Control", "no-store");
+    return notFound(res);
   }
 
   return notFound(res);
