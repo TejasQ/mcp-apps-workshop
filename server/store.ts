@@ -35,6 +35,10 @@ export type Talk = {
   track: "js";
   format: "workshop" | "talk";
   abstract: string;
+  /** Marks a session as visually highlighted in the widget. */
+  featured?: boolean;
+  /** Short label rendered next to a featured session. */
+  featuredLabel?: string;
 };
 
 export type TicketTier = "earlybird" | "standard";
@@ -149,6 +153,8 @@ const talks: Talk[] = [
     format: "workshop",
     abstract:
       "This workshop. Build a full ChatGPT app on the OpenAI Apps SDK — with your own UI, your own domain, and your own auth.",
+    featured: true,
+    featuredLabel: "you are here",
   },
   {
     id: "js-sat-pm",

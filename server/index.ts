@@ -13,6 +13,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { registerListTalks } from "./tools/list.ts";
+import { registerRenderSchedule } from "./tools/render.ts";
+import { registerScheduleWidget } from "./widget.ts";
 import { json, notFound, readJsonBody, setCors } from "./http.ts";
 
 // OAuth discovery routes the ChatGPT connector wizard probes on connect.
@@ -34,7 +36,9 @@ function createConferenceServer(): McpServer {
     { name: "wsc-schedule", version: "0.1.0" },
     { capabilities: { tools: {}, resources: {} } },
   );
+  registerScheduleWidget(server);
   registerListTalks(server);
+  registerRenderSchedule(server);
   return server;
 }
 

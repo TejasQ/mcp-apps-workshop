@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web Summer Camp 2026 · JavaScript</title>
+    <style>
+      /* ─────────────────────────────────────────────────────────────────
+         Web Summer Camp 2026 — schedule widget.
+
+         Design intent: an editorial single-column schedule. A serif title,
+         tabular times in the left column, careful hierarchy, and hairline
+         dividers instead of card boxes. Warm neutral surface, subtle amber
+         accent, calm motion.
+
+         Theming: `color-scheme: light dark` gives the iframe a real
+         light/dark surface. `light-dark()` picks values per mode. If the
+         host tells us the theme via `window.openai.theme` we also stamp it
+         onto <html> as a belt-and-suspenders override.
+         ───────────────────────────────────────────────────────────────── */
+
+      :root {
+        color-scheme: light dark;
+
+        --bg: light-dark(#faf8f4, #0b0b0d);
+        --surface: light-dark(#ffffff, #17171a);
+        --fg: light-dark(#1a1a1a, #f1f1f1);
+        --muted: light-dark(rgba(80, 72, 60, 0.62), rgba(200, 195, 185, 0.6));
+        --muted-strong: light-dark(#5f584d, #b8b3a8);
+        --hairline: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.075));
+        --hairline-strong: light-dark(rgba(0, 0, 0, 0.11), rgba(255, 255, 255, 0.13));
+        --hover: light-dark(rgba(0, 0, 0, 0.025), rgba(255, 255, 255, 0.035));
+
+        --accent: light-dark(#b45309, #eab069);
+        --accent-fg: light-dark(#7a3908, #f6d9b0);
+        --accent-soft: light-dark(rgba(180, 83, 9, 0.09), rgba(234, 176, 105, 0.12));
+        --accent-line: light-dark(rgba(180, 83, 9, 0.35), rgba(234, 176, 105, 0.4));
+
+        --radius: 10px;
+        --radius-lg: 14px;
+
+        --pad-x: 22px;
+        --pad-y: 22px;
+
+        --dur: 200ms;
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+
+        --font-sans:
+          -apple-system, BlinkMacSystemFont, "Inter var", "Inter", ui-sans-serif, system-ui, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial, sans-serif;
+        --font-serif:
+          "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, "Source Serif Pro",
+          "Charter", Georgia, serif;
+        --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      }
+
+      [data-theme="light"] { color-scheme: light; }
+      [data-theme="dark"] { color-scheme: dark; }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.5;
+        font-feature-settings: "ss01", "ss02", "cv11" 1;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+      }
+
+      .container {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: var(--pad-y) var(--pad-x) 32px;
+      }
+
+      /* ───────────────── header ───────────────── */
+
+      header {
+        margin-bottom: 6px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .eyebrow .dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      .title {
+        font-family: var(--font-serif);
+        font-size: 26px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        margin: 0;
+        line-height: 1.05;
+      }
+      .subtitle {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin-top: 8px;
+        font-size: 12.5px;
+        color: var(--muted-strong);
+        letter-spacing: 0.005em;
+      }
+      .subtitle .sep { color: var(--muted); }
+      .subtitle a {
+        color: inherit;
+        text-decoration: none;
+        border-bottom: 1px dotted var(--hairline-strong);
+        padding-bottom: 1px;
+      }
+      .subtitle a:hover { color: var(--fg); border-bottom-color: var(--muted-strong); }
+
+      /* ───────────────── day sections ───────────────── */
+
+      .day {
+        margin-top: 22px;
+      }
+      .day-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+      .day-title {
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-weight: 500;
+        font-size: 15px;
+        letter-spacing: -0.005em;
+        margin: 0;
+        color: var(--fg);
+      }
+      .day-meta {
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /* ───────────────── session row ───────────────── */
+
+      .sessions {
+        border-top: 1px solid var(--hairline);
+      }
+      .session {
+        display: grid;
+        grid-template-columns: 84px 1fr;
+        gap: 18px;
+        padding: 18px 6px 20px;
+        border-bottom: 1px solid var(--hairline);
+        transition: background var(--dur) var(--ease);
+        margin: 0 -6px;
+        border-radius: 8px;
+        position: relative;
+      }
+      .session:hover { background: var(--hover); }
+
+      /* featured session — you-are-here, subtly amber */
+      .session.is-featured {
+        background: var(--accent-soft);
+      }
+      .session.is-featured::before {
+        content: "";
+        position: absolute;
+        left: -6px;
+        top: 12px;
+        bottom: 12px;
+        width: 2px;
+        border-radius: 2px;
+        background: var(--accent-line);
+      }
+
+      .times {
+        font-family: var(--font-sans);
+        font-feature-settings: "tnum" 1, "lnum" 1;
+        color: var(--muted-strong);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .times .start {
+        font-size: 15px;
+        font-weight: 550;
+        color: var(--fg);
+        letter-spacing: -0.005em;
+      }
+      .times .end {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .times .dur {
+        margin-top: 6px;
+        font-size: 10.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .body {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .head-row {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .title-line {
+        font-size: 15px;
+        font-weight: 550;
+        letter-spacing: -0.005em;
+        line-height: 1.35;
+        color: var(--fg);
+        min-width: 0;
+      }
+      .featured-tag {
+        flex-shrink: 0;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent-fg);
+        background: var(--accent-soft);
+        border: 1px solid var(--accent-line);
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .byline {
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 13px;
+        color: var(--muted-strong);
+        line-height: 1.4;
+      }
+      .byline .name { color: var(--fg); font-style: normal; font-weight: 500; }
+      .byline .sep { color: var(--muted); font-style: normal; padding: 0 4px; }
+      .byline .org { color: var(--muted-strong); }
+      .abstract {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted-strong);
+        max-width: 60ch;
+      }
+
+      /* ───────────────── footer ───────────────── */
+
+      footer {
+        margin-top: 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: var(--muted);
+        letter-spacing: 0.01em;
+      }
+      footer .brand {
+        font-family: var(--font-serif);
+        font-style: italic;
+      }
+      footer a {
+        color: inherit;
+        text-decoration: none;
+        border-bottom: 1px dotted var(--hairline-strong);
+      }
+      footer a:hover { color: var(--muted-strong); }
+
+      /* ───────────────── empty state ───────────────── */
+
+      .empty {
+        margin: 40px 0;
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--muted-strong);
+      }
+      .empty h2 {
+        font-family: var(--font-serif);
+        font-weight: 500;
+        margin: 0 0 6px;
+      }
+      .empty p { margin: 0; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="module">
+      /* ─────────────────────────────────────────────────────────────────
+         Widget runtime — no framework.
+
+         Data flow (Apps SDK):
+           1. Host renders this HTML inside an iframe.
+           2. `window.openai.toolOutput` is populated with the tool's
+              `structuredContent` (our schedule + optional ticket).
+           3. If the host re-runs the tool (or a mutation lands),
+              `openai:set_globals` fires with the new toolOutput → we
+              re-render.
+         ───────────────────────────────────────────────────────────────── */
+
+      const root = document.getElementById("root");
+
+      /** @type {{talks:any[], days:any[], track:any, ticket:any}} */
+      const state = {
+        talks: [],
+        days: [],
+        track: null,
+        ticket: null,
+      };
+
+      // The host stamps a theme onto <html>; we also fall back to the media
+      // query. Belt-and-suspenders per the docs.
+      function applyTheme() {
+        const t = window.openai?.theme;
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      }
+
+      function readToolOutput() {
+        const out = window.openai?.toolOutput;
+        if (!out || typeof out !== "object") return;
+        state.talks = Array.isArray(out.talks) ? out.talks : [];
+        state.days = Array.isArray(out.days) ? out.days : [];
+        state.track = out.track ?? null;
+        state.ticket = out.ticket ?? null;
+      }
+
+      // Small DOM helper — readable, not a framework.
+      function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v == null || v === false) continue;
+          if (k === "class") node.className = v;
+          else if (k === "html") node.innerHTML = v;
+          else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+          else if (v === true) node.setAttribute(k, "");
+          else node.setAttribute(k, String(v));
+        }
+        for (const c of children.flat()) {
+          if (c == null || c === false) continue;
+          node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+        }
+        return node;
+      }
+
+      function duration(startTime, endTime) {
+        const [sh, sm] = startTime.split(":").map(Number);
+        const [eh, em] = endTime.split(":").map(Number);
+        const mins = eh * 60 + em - (sh * 60 + sm);
+        if (mins <= 0) return "";
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m === 0 ? `${h}h` : `${h}h ${m}m`;
+      }
+
+      function renderHeader() {
+        const track = state.track ?? {
+          conference: "Web Summer Camp 2026",
+          label: "JavaScript",
+          dates: "Jul 1 – 4, 2026",
+          location: "Rovinj",
+          conferenceUrl: "https://websummercamp.com/2026/program/js",
+        };
+
+        return el(
+          "header",
+          {},
+          el("div", { class: "eyebrow" }, el("span", { class: "dot" }), track.conference),
+          el("h1", { class: "title" }, `The ${track.label} track`),
+          el(
+            "div",
+            { class: "subtitle" },
+            el("span", {}, track.dates),
+            el("span", { class: "sep" }, "·"),
+            el("span", {}, track.location),
+            el("span", { class: "sep" }, "·"),
+            el(
+              "a",
+              { href: track.conferenceUrl, target: "_blank", rel: "noreferrer noopener" },
+              "websummercamp.com",
+            ),
+          ),
+        );
+      }
+
+      function renderByline(speakers) {
+        const parts = [];
+        for (let i = 0; i < speakers.length; i++) {
+          if (i > 0) parts.push(el("span", { class: "sep" }, "·"));
+          parts.push(el("span", { class: "name" }, speakers[i].name));
+        }
+        // Collapse orgs: if all speakers share an org, list it once.
+        const orgs = [...new Set(speakers.map((s) => s.org).filter(Boolean))];
+        if (orgs.length === 1) {
+          parts.push(el("span", { class: "sep" }, "·"));
+          parts.push(el("span", { class: "org" }, orgs[0]));
+        } else if (orgs.length > 1) {
+          parts.push(el("span", { class: "sep" }, "·"));
+          parts.push(el("span", { class: "org" }, orgs.join(", ")));
+        }
+        return el("div", { class: "byline" }, ...parts);
+      }
+
+      function renderSession(t) {
+        const dur = duration(t.startTime, t.endTime);
+        const times = el(
+          "div",
+          { class: "times", "aria-hidden": "true" },
+          el("div", { class: "start" }, t.startTime),
+          el("div", { class: "end" }, `to ${t.endTime}`),
+          dur && el("div", { class: "dur" }, dur),
+        );
+
+        const head = el(
+          "div",
+          { class: "head-row" },
+          el("div", { class: "title-line" }, t.title),
+          t.featured && t.featuredLabel
+            ? el("div", { class: "featured-tag" }, t.featuredLabel)
+            : null,
+        );
+
+        const body = el(
+          "div",
+          { class: "body" },
+          head,
+          renderByline(t.speakers),
+          t.abstract ? el("div", { class: "abstract" }, t.abstract) : null,
+        );
+
+        return el("div", { class: `session${t.featured ? " is-featured" : ""}`, "data-id": t.id }, times, body);
+      }
+
+      function renderDay(day) {
+        const talksForDay = state.talks.filter((t) => t.day === day.day);
+        if (talksForDay.length === 0) return null;
+        const sessions = el(
+          "div",
+          { class: "sessions" },
+          ...talksForDay.map(renderSession),
+        );
+        return el(
+          "section",
+          { class: "day" },
+          el(
+            "div",
+            { class: "day-head" },
+            el("h2", { class: "day-title" }, day.label),
+            el("span", { class: "day-meta" }, `${talksForDay.length} session${talksForDay.length === 1 ? "" : "s"}`),
+          ),
+          sessions,
+        );
+      }
+
+      function renderEmpty() {
+        return el(
+          "div",
+          { class: "empty" },
+          el("h2", {}, "Nothing scheduled"),
+          el("p", {}, "The tool returned an empty schedule."),
+        );
+      }
+
+      function renderFooter() {
+        return el(
+          "footer",
+          {},
+          el("span", { class: "brand" }, "WSC · JavaScript"),
+          state.track
+            ? el(
+                "a",
+                { href: state.track.conferenceUrl, target: "_blank", rel: "noreferrer noopener" },
+                "Program on websummercamp.com",
+              )
+            : null,
+        );
+      }
+
+      function render() {
+        const container = el("div", { class: "container" });
+        container.append(renderHeader());
+
+        const dayEls = state.days.map(renderDay).filter(Boolean);
+        if (dayEls.length === 0) {
+          container.append(renderEmpty());
+        } else {
+          for (const d of dayEls) container.append(d);
+        }
+
+        container.append(renderFooter());
+        root.replaceChildren(container);
+      }
+
+      // ── boot + subscribe ─────────────────────────────────────────────
+      applyTheme();
+      readToolOutput();
+      render();
+
+      // Reactive: host updates window.openai globals via this event.
+      window.addEventListener(
+        "openai:set_globals",
+        () => {
+          applyTheme();
+          readToolOutput();
+          render();
+        },
+        { passive: true },
+      );
+    </script>
+  </body>
+</html>

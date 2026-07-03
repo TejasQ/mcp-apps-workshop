@@ -8,3 +8,4 @@ web/dist
 *.log
 .claude
 .vscode
+widget-preview-*.png

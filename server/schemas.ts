@@ -26,6 +26,8 @@ export const talkSchema = z.object({
   track: z.literal("js"),
   format: z.enum(["workshop", "talk"]),
   abstract: z.string(),
+  featured: z.boolean().optional(),
+  featuredLabel: z.string().optional(),
 });
 
 export const ticketSchema = z.object({
