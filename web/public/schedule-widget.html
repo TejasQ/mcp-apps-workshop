@@ -264,6 +264,177 @@
         max-width: 60ch;
       }
 
+      /* ───────────────── ticket panel ───────────────── */
+
+      .ticket-panel {
+        margin-top: 32px;
+        padding: 22px 22px 20px;
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-radius: 14px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      }
+      .panel-head {
+        margin-bottom: 16px;
+      }
+      .panel-title {
+        font-family: var(--font-serif);
+        font-weight: 500;
+        font-size: 17px;
+        letter-spacing: -0.01em;
+        margin: 0 0 4px;
+        color: var(--fg);
+      }
+      .panel-sub {
+        margin: 0;
+        color: var(--muted-strong);
+        font-size: 12.5px;
+        letter-spacing: 0.005em;
+      }
+
+      .tiers {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      @media (max-width: 460px) {
+        .tiers { grid-template-columns: 1fr; }
+      }
+      .tier {
+        appearance: none;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 14px 16px 16px;
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--fg);
+        font: inherit;
+        cursor: pointer;
+        position: relative;
+        transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease),
+          transform var(--dur) var(--ease);
+      }
+      .tier:hover {
+        border-color: var(--hairline-strong);
+        background: var(--hover);
+      }
+      .tier:active { transform: translateY(1px); }
+      .tier[disabled] { opacity: 0.55; cursor: default; }
+
+      .tier .tier-name {
+        font-family: var(--font-serif);
+        font-weight: 500;
+        font-size: 14px;
+        color: var(--muted-strong);
+      }
+      .tier .tier-price {
+        font-size: 24px;
+        font-weight: 550;
+        letter-spacing: -0.015em;
+        color: var(--fg);
+        font-feature-settings: "tnum" 1, "lnum" 1;
+        line-height: 1.1;
+      }
+      .tier .tier-price .currency {
+        font-size: 15px;
+        color: var(--muted-strong);
+        padding-right: 2px;
+        vertical-align: 1px;
+      }
+      .tier .tier-desc {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .tier .tier-cta {
+        margin-top: 12px;
+        font-size: 12px;
+        font-weight: 550;
+        letter-spacing: 0.01em;
+        color: var(--fg);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .tier .tier-cta .arrow { transition: transform var(--dur) var(--ease); }
+      .tier:hover .tier-cta .arrow { transform: translateX(2px); }
+
+      .tier .tag-best {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--accent-fg);
+        background: var(--accent-soft);
+        border: 1px solid var(--accent-line);
+        padding: 2px 7px;
+        border-radius: 999px;
+      }
+
+      .panel-error {
+        margin-top: 12px;
+        font-size: 12px;
+        color: light-dark(#b91c1c, #fca5a5);
+      }
+
+      /* ───────────────── ticket confirm ───────────────── */
+
+      .ticket-confirm {
+        margin-top: 32px;
+        padding: 20px 22px;
+        background: var(--surface);
+        border: 1px solid var(--accent-line);
+        border-radius: 14px;
+        display: grid;
+        grid-template-columns: 40px 1fr;
+        gap: 16px;
+        align-items: center;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        animation: confirm-in 400ms var(--ease);
+      }
+      @keyframes confirm-in {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: none; }
+      }
+      .ticket-confirm .check {
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .confirm-title {
+        font-family: var(--font-serif);
+        font-weight: 500;
+        font-size: 16px;
+        letter-spacing: -0.005em;
+        color: var(--fg);
+        margin: 0 0 3px;
+      }
+      .confirm-meta {
+        font-size: 12.5px;
+        color: var(--muted-strong);
+        letter-spacing: 0.005em;
+      }
+      .confirm-meta .id {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        padding: 1px 6px;
+        background: var(--hover);
+        border-radius: 4px;
+        margin-left: 2px;
+      }
+
       /* ───────────────── footer ───────────────── */
 
       footer {
@@ -322,12 +493,15 @@
 
       const root = document.getElementById("root");
 
-      /** @type {{talks:any[], days:any[], track:any, ticket:any}} */
+      /** @type {{talks:any[], days:any[], track:any, ticket:any, saving:boolean, error:string|null}} */
       const state = {
         talks: [],
         days: [],
         track: null,
         ticket: null,
+        // Local UI-only state for the buy flow.
+        saving: false,
+        error: null,
       };
 
       // The host stamps a theme onto <html>; we also fall back to the media
@@ -344,6 +518,9 @@
         state.days = Array.isArray(out.days) ? out.days : [];
         state.track = out.track ?? null;
         state.ticket = out.ticket ?? null;
+        // Any host-driven update clears in-flight buy UI state.
+        state.saving = false;
+        state.error = null;
       }
 
       // Small DOM helper — readable, not a framework.
@@ -482,6 +659,114 @@
         );
       }
 
+      // ── ticket flow ──────────────────────────────────────────────────
+      //
+      // The widget can't reach our HTTP server directly — the user's Bearer
+      // token lives with ChatGPT, not in the iframe. Instead we ask the host
+      // to invoke a tool on our behalf via `window.openai.callTool`. When
+      // it resolves, we take the returned `structuredContent` (the full
+      // updated schedule + new ticket) and swap it into state.
+      const PRICES = {
+        earlybird: { label: "Early bird", price: 599, desc: "Book by end of April" },
+        standard: { label: "Standard", price: 799, desc: "Available through July" },
+      };
+
+      async function buyTicket(tier) {
+        if (state.saving) return;
+        state.saving = true;
+        state.error = null;
+        render();
+        try {
+          const result = await window.openai.callTool("buy_ticket", { tier });
+          const next = result?.structuredContent;
+          if (next) {
+            state.talks = Array.isArray(next.talks) ? next.talks : state.talks;
+            state.days = Array.isArray(next.days) ? next.days : state.days;
+            state.track = next.track ?? state.track;
+            state.ticket = next.ticket ?? null;
+          }
+        } catch (e) {
+          state.error = e?.message ?? String(e);
+        } finally {
+          state.saving = false;
+          render();
+        }
+      }
+
+      function renderTicketPanel() {
+        // Held a ticket already → confirmation card.
+        if (state.ticket) {
+          const t = state.ticket;
+          const tierLabel = PRICES[t.tier]?.label ?? t.tier;
+          return el(
+            "div",
+            { class: "ticket-confirm" },
+            el("div", { class: "check", "aria-hidden": "true" }, "✓"),
+            el(
+              "div",
+              {},
+              el("div", { class: "confirm-title" }, "You're going to Web Summer Camp"),
+              el(
+                "div",
+                { class: "confirm-meta" },
+                `${tierLabel} pass · `,
+                el("span", { class: "id" }, t.id),
+                t.attendeeName ? ` · ${t.attendeeName}` : "",
+              ),
+            ),
+          );
+        }
+
+        // No ticket → tier picker.
+        const tier = (id, opts) =>
+          el(
+            "button",
+            {
+              class: "tier",
+              type: "button",
+              disabled: state.saving,
+              onclick: () => buyTicket(id),
+            },
+            opts.recommended ? el("span", { class: "tag-best" }, "best value") : null,
+            el("span", { class: "tier-name" }, opts.label),
+            el(
+              "span",
+              { class: "tier-price" },
+              el("span", { class: "currency" }, "€"),
+              String(opts.price),
+            ),
+            el("span", { class: "tier-desc" }, opts.desc),
+            el(
+              "span",
+              { class: "tier-cta" },
+              state.saving ? "Buying…" : `Buy ${opts.label.toLowerCase()}`,
+              !state.saving && el("span", { class: "arrow" }, "→"),
+            ),
+          );
+
+        return el(
+          "div",
+          { class: "ticket-panel" },
+          el(
+            "div",
+            { class: "panel-head" },
+            el("h2", { class: "panel-title" }, "Get your ticket"),
+            el(
+              "p",
+              { class: "panel-sub" },
+              "Full 4-day pass · all 5 workshop tracks · evening events included.",
+            ),
+          ),
+          el(
+            "div",
+            { class: "tiers" },
+            tier("earlybird", { ...PRICES.earlybird, recommended: true }),
+            tier("standard", PRICES.standard),
+          ),
+          state.error ? el("div", { class: "panel-error" }, state.error) : null,
+        );
+      }
+
       function renderFooter() {
         return el(
           "footer",
@@ -508,6 +793,7 @@
           for (const d of dayEls) container.append(d);
         }
 
+        container.append(renderTicketPanel());
         container.append(renderFooter());
         root.replaceChildren(container);
       }

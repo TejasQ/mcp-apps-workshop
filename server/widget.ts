@@ -17,7 +17,10 @@ import { dirname, join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 
-export const WIDGET_URI = "ui://widget/schedule-v1.html";
+// Bumped from schedule-v1.html when we added the ticket panel. Bumping
+// the URI is the docs-recommended way to bust ChatGPT's aggressive widget
+// cache without asking every attendee to hard-refresh.
+export const WIDGET_URI = "ui://widget/schedule-v2.html";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const widgetPath = join(here, "..", "web", "public", "schedule-widget.html");

@@ -14,6 +14,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { registerListTalks } from "./tools/list.ts";
 import { registerRenderSchedule } from "./tools/render.ts";
+import { registerBuyTicket } from "./tools/buy.ts";
 import { registerScheduleWidget } from "./widget.ts";
 import { json, notFound, readJsonBody, setCors } from "./http.ts";
 
@@ -39,6 +40,7 @@ function createConferenceServer(): McpServer {
   registerScheduleWidget(server);
   registerListTalks(server);
   registerRenderSchedule(server);
+  registerBuyTicket(server);
   return server;
 }
 

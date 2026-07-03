@@ -17,7 +17,9 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const theme = (process.argv[2] ?? "light") as "light" | "dark";
-const outFile = join(process.cwd(), `widget-preview-${theme}.png`);
+const withTicket = process.argv.includes("--with-ticket");
+const suffix = withTicket ? "-purchased" : "";
+const outFile = join(process.cwd(), `widget-preview-${theme}${suffix}.png`);
 
 const widgetHtml = readFileSync("web/public/schedule-widget.html", "utf8");
 
@@ -32,10 +34,7 @@ let bootLog = "";
 server.stdout.on("data", (b) => (bootLog += b.toString()));
 server.stderr.on("data", (b) => (bootLog += b.toString()));
 
-async function fetchToolOutput() {
-  const deadline = Date.now() + 6000;
-  while (!/listening/i.test(bootLog) && Date.now() < deadline) await sleep(100);
-
+async function callTool(name: string, args: Record<string, unknown>) {
   const res = await fetch(`http://localhost:${PORT}/mcp`, {
     method: "POST",
     headers: {
@@ -44,13 +43,23 @@ async function fetchToolOutput() {
     },
     body: JSON.stringify({
       jsonrpc: "2.0",
-      id: 1,
+      id: Math.floor(Math.random() * 1e6),
       method: "tools/call",
-      params: { name: "render_schedule", arguments: {} },
+      params: { name, arguments: args },
     }),
   });
   const body = (await res.json()) as any;
   return body.result.structuredContent;
+}
+
+async function fetchToolOutput() {
+  const deadline = Date.now() + 6000;
+  while (!/listening/i.test(bootLog) && Date.now() < deadline) await sleep(100);
+  if (withTicket) {
+    // Pretend a purchase has already happened, so we render the confirmation state.
+    return await callTool("buy_ticket", { tier: "earlybird", attendeeName: "Tejas Kumar" });
+  }
+  return await callTool("render_schedule", {});
 }
 
 try {
